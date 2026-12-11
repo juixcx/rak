@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>I Love You </title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#000;color:#ffd1e5;font-family:Georgia,serif}
+canvas{display:block;width:100%;height:100%}
+.message{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);width:90%;text-align:center;
+color:#ffd9e9;text-shadow:0 0 12px #ff6aa9;pointer-events:none}
+h1{font-size:clamp(25px,6vw,42px);font-weight:normal;margin:0 0 7px}
+p{font-size:clamp(13px,3.5vw,17px);margin:0}
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+<div class="message"><h1>I Love You ❤️</h1><p>tak fogus t sudd nai lokkk</p></div>
+<script>
+const canvas=document.getElementById("heart"),ctx=canvas.getContext("2d");
+let w,h,dpr,points=[],cursor=0,layer=0,last=0,acc=0;
+const WORD="I love you";
+const LAYERS=8;
+const STEPS=220;
+const SPEED=34; // จำนวนคำที่วาดต่อวินาที
+
+function heart(t){
+ return {x:16*Math.sin(t)**3,
+ y:13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)};
+}
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;
+ canvas.width=w*dpr;canvas.height=h*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ makePoints();draw();
+}
+function makePoints(){
+ points=[];
+ const base=Math.min(w*.032,h*.026,18);
+ // สร้างเส้นหัวใจทีละวง: วงเล็กก่อน แล้วค่อยขยายเป็นหัวใจเต็มรูป
+ for(let l=0;l<LAYERS;l++){
+  const scale=base*(.58+l*.075);
+  for(let i=0;i<STEPS;i++){
+   const t=Math.PI*2*i/STEPS,p=heart(t);
+   points.push({x:w/2+p.x*scale,y:h*.40-p.y*scale,
+    size:9+(l/LAYERS)*1.5,layer:l,index:i});
+  }
+ }
+ cursor=0;layer=0;last=0;acc=0;
+}
+function draw(){
+ ctx.clearRect(0,0,w,h);
+ // วาดเฉพาะคำที่ وصلت إليها الحركة؛ لا يظهر القلب كاملاً من البداية
+ for(let i=0;i<cursor;i++){
+  const p=points[i],fade=.58+.42*(p.index/STEPS);
+  ctx.save();ctx.globalAlpha=fade;
+  ctx.fillStyle=(p.index%7===0)?"#fff0f7":"#f5b8d0";
+  ctx.shadowColor="#ff8dbb";ctx.shadowBlur=4;
+  ctx.font=`${p.size}px Georgia,serif`;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(WORD,p.x,p.y);ctx.restore();
+ }
+}
+function animate(now){
+ if(!last)last=now;
+ const dt=Math.min((now-last)/1000,.05);last=now;acc+=dt*SPEED;
+ const add=Math.floor(acc);acc-=add;
+ if(add>0){
+  cursor=Math.min(points.length,cursor+add);
+  draw();
+  if(cursor>=points.length){
+   // ค้างหัวใจเต็มรูปสักครู่ แล้วเริ่มวาดใหม่ตั้งแต่วงแรก
+   setTimeout(()=>{cursor=0;draw();},1100);
+  }
+ }
+ requestAnimationFrame(animate);
+}
+addEventListener("resize",resize);
+resize();requestAnimationFrame(animate);
+</script>
+</body>
+</html>
